@@ -3,7 +3,7 @@ set -euo pipefail
 
 REPO_URL="https://github.com/vectolith-labs/blud.cpp.git"
 REPO_DIR="${BLUD_SOURCE_DIR:-$HOME/.cache/vectolith-labs/blud.cpp}"
-BUILD_DIR="${BLUD_BUILD_DIR:-$REPO_DIR/build-cpu}"
+BUILD_DIR="${BLUD_BUILD_DIR:-}"
 MODEL="${BLUD_MODEL:-}"
 PROMPT="${BLUD_PROMPT:-}"
 
@@ -17,16 +17,28 @@ runtime.
 EOF
 }
 
+require_value() {
+  if [[ $# -lt 2 || -z "${2:-}" ]]; then
+    printf '[E] %s requires a non-empty value\\n' "$1" >&2
+    usage >&2
+    exit 2
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --model) MODEL="$2"; shift 2 ;;
-    --prompt) PROMPT="$2"; shift 2 ;;
-    --source) REPO_DIR="$2"; shift 2 ;;
-    --build) BUILD_DIR="$2"; shift 2 ;;
+    --model) require_value "$@"; MODEL="$2"; shift 2 ;;
+    --prompt) require_value "$@"; PROMPT="$2"; shift 2 ;;
+    --source) require_value "$@"; REPO_DIR="$2"; shift 2 ;;
+    --build) require_value "$@"; BUILD_DIR="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) printf '[E] Unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+if [[ -z "$BUILD_DIR" ]]; then
+  BUILD_DIR="$REPO_DIR/build-cpu"
+fi
 
 for cmd in git cmake; do
   command -v "$cmd" >/dev/null 2>&1 || { printf '[E] Required command not found: %s\n' "$cmd" >&2; exit 1; }

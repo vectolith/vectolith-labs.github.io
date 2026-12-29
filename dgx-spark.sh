@@ -19,7 +19,7 @@ EOF
 
 require_value() {
   if [[ $# -lt 2 || -z "${2:-}" ]]; then
-    printf '[E] %s requires a non-empty value\\n' "$1" >&2
+    printf '[E] %s requires a non-empty value\n' "$1" >&2
     usage >&2
     exit 2
   fi

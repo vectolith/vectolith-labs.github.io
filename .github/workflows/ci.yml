@@ -1,0 +1,38 @@
+name: Vectolith Labs site and script checks
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "index.html"
+      - "dgx-spark.sh"
+      - "server-llm.sh"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "dgx-spark.sh"
+      - "server-llm.sh"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck
+      - name: Check shell syntax
+        run: bash -n dgx-spark.sh server-llm.sh
+      - name: Lint shell scripts
+        run: shellcheck --severity=warning dgx-spark.sh server-llm.sh
+      - name: Check CLI argument validation
+        run: |
+          ./dgx-spark.sh --help
+          ./server-llm.sh --help
+          if ./dgx-spark.sh --model >/dev/null 2>&1; then exit 1; else test "$?" -eq 2; fi
+          if ./server-llm.sh --build >/dev/null 2>&1; then exit 1; else test "$?" -eq 2; fi

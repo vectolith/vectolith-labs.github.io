@@ -3,7 +3,7 @@ set -euo pipefail
 
 REPO_URL="https://github.com/vectolith-labs/blud.cpp.git"
 REPO_DIR="${BLUD_SOURCE_DIR:-__blud_cpp__}"
-BUILD_DIR="${BLUD_BUILD_DIR:-$REPO_DIR/build}"
+BUILD_DIR="${BLUD_BUILD_DIR:-}"
 MODEL="${BLUD_MODEL:-}"
 PROMPT="${BLUD_PROMPT:-}"
 CLEAN=0
@@ -16,17 +16,29 @@ Builds and runs the Vectolith Labs BLUD native inference executable.
 EOF
 }
 
+require_value() {
+  if [[ $# -lt 2 || -z "${2:-}" ]]; then
+    printf '[E] %s requires a non-empty value\\n' "$1" >&2
+    usage >&2
+    exit 2
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --model) MODEL="$2"; shift 2 ;;
-    --prompt) PROMPT="$2"; shift 2 ;;
-    --source) REPO_DIR="$2"; shift 2 ;;
-    --build) BUILD_DIR="$2"; shift 2 ;;
+    --model) require_value "$@"; MODEL="$2"; shift 2 ;;
+    --prompt) require_value "$@"; PROMPT="$2"; shift 2 ;;
+    --source) require_value "$@"; REPO_DIR="$2"; shift 2 ;;
+    --build) require_value "$@"; BUILD_DIR="$2"; shift 2 ;;
     --clean) CLEAN=1; shift ;;
     --help|-h) usage; exit 0 ;;
     *) printf '[E] Unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+if [[ -z "$BUILD_DIR" ]]; then
+  BUILD_DIR="$REPO_DIR/build"
+fi
 
 for cmd in git cmake; do
   command -v "$cmd" >/dev/null 2>&1 || { printf '[E] Required command not found: %s\n' "$cmd" >&2; exit 1; }
@@ -43,7 +55,17 @@ else
 fi
 
 if [[ "$CLEAN" -eq 1 ]]; then
-  rm -rf "$BUILD_DIR"
+  command -v realpath >/dev/null 2>&1 || {
+    printf '[E] realpath is required to safely clean a build directory\\n' >&2
+    exit 1
+  }
+  REPO_REAL=$(realpath -e "$REPO_DIR")
+  BUILD_REAL=$(realpath -m "$BUILD_DIR")
+  if [[ "$BUILD_REAL" == "$REPO_REAL" || "$REPO_REAL" == "$BUILD_REAL/"* ]]; then
+    printf '[E] Refusing to clean the repository root or one of its parent directories: %s\\n' "$BUILD_REAL" >&2
+    exit 2
+  fi
+  rm -rf -- "$BUILD_REAL"
 fi
 
 printf '[I] Configuring BLUD in %s\n' "$BUILD_DIR"

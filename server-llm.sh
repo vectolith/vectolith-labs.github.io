@@ -18,7 +18,7 @@ EOF
 
 require_value() {
   if [[ $# -lt 2 || -z "${2:-}" ]]; then
-    printf '[E] %s requires a non-empty value\\n' "$1" >&2
+    printf '[E] %s requires a non-empty value\n' "$1" >&2
     usage >&2
     exit 2
   fi
@@ -56,13 +56,13 @@ fi
 
 if [[ "$CLEAN" -eq 1 ]]; then
   command -v realpath >/dev/null 2>&1 || {
-    printf '[E] realpath is required to safely clean a build directory\\n' >&2
+    printf '[E] realpath is required to safely clean a build directory\n' >&2
     exit 1
   }
   REPO_REAL=$(realpath -e "$REPO_DIR")
   BUILD_REAL=$(realpath -m "$BUILD_DIR")
   if [[ "$BUILD_REAL" == "$REPO_REAL" || "$REPO_REAL" == "$BUILD_REAL/"* ]]; then
-    printf '[E] Refusing to clean the repository root or one of its parent directories: %s\\n' "$BUILD_REAL" >&2
+    printf '[E] Refusing to clean the repository root or one of its parent directories: %s\n' "$BUILD_REAL" >&2
     exit 2
   fi
   rm -rf -- "$BUILD_REAL"
